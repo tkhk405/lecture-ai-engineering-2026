@@ -77,7 +77,8 @@ def get_lecture_summary(lecture: int) -> str:
     """
     path = DATA_DIR / "lectures" / f"{lecture:02d}.md"
     if not path.exists():
-        available = sorted(p.stem for p in (DATA_DIR / "lectures").glob("*.md"))
+        available = sorted(p.stem for p in (
+            DATA_DIR / "lectures").glob("*.md"))
         return f"第{lecture}回の要点はまだありません。用意されている回: {', '.join(available)}"
     return path.read_text(encoding="utf-8")
 
@@ -88,14 +89,23 @@ def make_quiz(lecture: int) -> str:
     「第2回の確認問題を出して」のように、復習用の問題を求められたときに使う。
     lecture には回の番号（1始まりの整数）を入れる。
     """
-    terms = [e for e in load_glossary() if e["lecture"] == lecture]
+    glossary = load_glossary()
+    terms = [e for e in glossary if e["lecture"] == lecture]
     if not terms:
-        return f"第{lecture}回の用語は用語集にありません。"
+        available = sorted({e["lecture"] for e in glossary})
+        available_text = "、".join(f"第{n}回" for n in available)
+        return (
+            f"第{lecture}回の用語は用語集にありません。"
+            f"クイズを作成できる回は、{available_text}です。"
+            "この中から回を指定してください。"
+        )
     entry = random.choice(terms)
     return json.dumps(
         {"question": f"「{entry['term']}」の意味は？", "answer": entry["definition"]},
         ensure_ascii=False,
     )
+
+
 def search_materials(query: str) -> str:
     """第1〜3回の本講義資料を検索し、関連ページの本文・タイトル・ページ番号を返す。
 
