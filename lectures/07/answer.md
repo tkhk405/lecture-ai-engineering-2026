@@ -4,17 +4,66 @@
 
 <!-- アカウント ID・メールアドレス・トークン・パスワード・画面の URL は書かないでください。`aws sts get-caller-identity` の `Arn` にはメールアドレスが含まれるので貼りません。plan は、problem.md の STEP 3 の手順 5 のコマンド（`terraform show -no-color day7.tfplan | sed ...`）の結果から貼ります。終わらなかった STEP は、空欄のままでかまいません。 -->
 
-- STEP 3 の plan の最後の行：
+- STEP 3 の plan の最後の行：36 to add, 0 to change, 0 to destroy.
 - STEP 3 の plan のうち、`aws_lambda_function.chat` のブロック（`# aws_lambda_function.chat will be created` の行から、対応する `}` まで）：
 
 ```text
+ # aws_lambda_function.chat will be created
+  + resource "aws_lambda_function" "chat" {
+      + architectures                  = (known after apply)
+      + arn                            = (known after apply)
+      + code_sha256                    = (known after apply)
+      + filename                       = "./.build/chat_lambda.zip"
+      + function_name                  = "simplechat-chat"
+      + handler                        = "index.lambda_handler"
+      + id                             = (known after apply)
+      + invoke_arn                     = (known after apply)
+      + last_modified                  = (known after apply)
+      + memory_size                    = 128
+      + package_type                   = "Zip"
+      + publish                        = false
+      + qualified_arn                  = (known after apply)
+      + qualified_invoke_arn           = (known after apply)
+      + region                         = "us-east-1"
+      + reserved_concurrent_executions = -1
+      + response_streaming_invoke_arn  = (known after apply)
+      + role                           = (known after apply)
+      + runtime                        = "python3.14"
+      + signing_job_arn                = (known after apply)
+      + signing_profile_version_arn    = (known after apply)
+      + skip_destroy                   = false
+      + source_code_hash               = "brxEawySDbKyPxuBaYHMWxOTTst568fAsfmeVyulcu0="
+      + source_code_size               = (known after apply)
+      + tags_all                       = {
+          + "Environment" = "Dev"
+          + "ManagedBy"   = "Terraform"
+          + "Project"     = "simplechat"
+        }
+      + timeout                        = 30
+      + version                        = (known after apply)
+
+      + environment {
+          + variables = {
+              + "MODEL_ID"                = "us.amazon.nova-lite-v1:0"
+              + "SHARED_BEDROCK_ROLE_ARN" = "arn:aws:iam::<ACCOUNT_ID>:role/simplechat-shared-bedrock"
+            }
+        }
+
+      + ephemeral_storage (known after apply)
+
+      + logging_config (known after apply)
+
+      + tracing_config (known after apply)
+    }
 
 ```
 
-- STEP 4 の apply の最後の行：
-- STEP 4 の `cloudfront_distribution_id`：
-- STEP 5 のログイン前の API の結果（`curl` の 1 行目）：
-- STEP 5 の Lambda のログ（STEP 5 の手順 7 のコマンドで表示された行）：
+- STEP 4 の apply の最後の行：Apply complete! Resources: 36 added, 0 changed, 0 destroyed.
+- STEP 4 の `cloudfront_distribution_id`：E2QIC3ILJPGYJ9
+- STEP 5 のログイン前の API の結果（`curl` の 1 行目）：HTTP/2 401
+- STEP 5 の Lambda のログ（STEP 5 の手順 7 のコマンドで表示された行）：2026-12-07T05:51:03.457000+00:00 2026/12/07/[$LATEST]0e2aca70a85f4686a31d8b829a87020c Using model: us.amazon.nova-lite-v1:0
+2026-12-07T05:51:04.117000+00:00 2026/12/07/[$LATEST]0e2aca70a85f4686a31d8b829a87020c Bedrock response: {"output": {"message": {"content": [{"text": "Amazon S3は、オンラインストレージサービスです。"}], "role": "assistant"}}, "stopReason": "end_turn", "usage": {"inputTokens": 18, "outputTokens": 13, "totalTokens": 31, "cacheReadInputTokenCount": 0, "cacheWriteInputTokenCount": 0}}
+2026-12-07T05:51:04.138000+00:00 2026/12/07/[$LATEST]0e2aca70a85f4686a31d8b829a87020c REPORT RequestId: d0257f60-3cc6-45b8-92e8-a93eadb6420e      Duration: 2462.67 ms    Billed Duration: 2784 ms        Memory Size: 128 MB     Max Memory Used: 90 MB  Init Duration: 320.99 ms
 
 ```text
 
@@ -26,11 +75,17 @@
 
 <!-- 基礎・実装・発展1・発展2の順に進め、できたところまで書いて提出します。 -->
 
-- どこまで進んだか：基礎 / 実装 / 発展1 / 発展2
-- やったこと：
-- 基礎の記録（動作・公開範囲・構成・月額試算。実装・発展1・発展2 は下の欄に書きます）：
-- AI ツールを使った箇所と、自分で確かめた範囲：
-- 気づき・疑問：
+- どこまで進んだか：発展2
+- やったこと：TerraformでチャットアプリをAWSにデプロイした。ブラウザからログインしてAmazon S3について質問し、回答が返ることを確認した。同じAPIにログイン情報を付けずに質問を送ると、HTTP/2 401が返った。
+
+- 基礎の記録
+  - 動作：2026年12月7日14:51（日本時間）のCloudWatch Logsで、Amazon Nova Liteが「Amazon S3は、オンラインストレージサービスです。」と回答したことを確認した。入力は18トークン、出力は13トークンで、Lambdaの実行時間は2,462.67ミリ秒だった。
+  - 公開範囲：URLを知っている人はログイン画面を開ける。質問を送るにはログインが必要で、未ログインでAPIを呼ぶと401になった。教材の設定では、利用者は管理者が招待し、画面からの新規登録はできない。
+  - 構成：画面のファイルをS3に保存し、CloudFrontがブラウザに配信する。ログインはCognitoが担当する。質問はAPI GatewayからLambdaのPython関数に渡り、LambdaがBedrockのNova Liteを呼び出す。実行結果はCloudWatch Logsで確認できる。Terraformのstateは、画面用とは別のS3バケットに保存する。
+  - 月額試算：100人が1日10回、月20日質問すると仮定し、月20,000回とした。毎回が今回と同じ入力18・出力13トークンなら、月の入力は36万トークン、出力は26万トークンになる。Nova Liteの単価は100万トークン当たり入力0.06米ドル、出力0.24米ドルなので、推論料は月0.36 × 0.06 ＋ 0.26 × 0.24 ＝ 0.084米ドルと見積もった。無料利用枠を適用する前のBedrock推論料のみを対象とした。
+
+- AIツールを使った箇所と、自分で確かめた範囲：Codexにコマンドの意味、AWSサービスの役割、ログの読み方、料金の計算方法、記入例を聞いた。VS Codeでのコマンド実行、ブラウザでのログインと質問送信、未ログイン時の401応答、CloudWatch Logsの数値は自分で確認した。
+- 気づき・疑問：TerraformでLambdaにPythonコードを登録し、画面から質問を送ると、そのコードが実行されることが分かった。Lambdaのログで、使ったモデルと回答、実行時間を確認できた。
 
 ### 実装 の記録
 
