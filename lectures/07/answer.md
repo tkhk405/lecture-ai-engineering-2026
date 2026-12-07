@@ -61,21 +61,21 @@
 - STEP 4 の apply の最後の行：Apply complete! Resources: 36 added, 0 changed, 0 destroyed.
 - STEP 4 の `cloudfront_distribution_id`：E2QIC3ILJPGYJ9
 - STEP 5 のログイン前の API の結果（`curl` の 1 行目）：HTTP/2 401
-- STEP 5 の Lambda のログ（STEP 5 の手順 7 のコマンドで表示された行）：2026-12-07T05:51:03.457000+00:00 2026/12/07/[$LATEST]0e2aca70a85f4686a31d8b829a87020c Using model: us.amazon.nova-lite-v1:0
-2026-12-07T05:51:04.117000+00:00 2026/12/07/[$LATEST]0e2aca70a85f4686a31d8b829a87020c Bedrock response: {"output": {"message": {"content": [{"text": "Amazon S3は、オンラインストレージサービスです。"}], "role": "assistant"}}, "stopReason": "end_turn", "usage": {"inputTokens": 18, "outputTokens": 13, "totalTokens": 31, "cacheReadInputTokenCount": 0, "cacheWriteInputTokenCount": 0}}
-2026-12-07T05:51:04.138000+00:00 2026/12/07/[$LATEST]0e2aca70a85f4686a31d8b829a87020c REPORT RequestId: d0257f60-3cc6-45b8-92e8-a93eadb6420e      Duration: 2462.67 ms    Billed Duration: 2784 ms        Memory Size: 128 MB     Max Memory Used: 90 MB  Init Duration: 320.99 ms
+- STEP 5 の Lambda のログ（STEP 5 の手順 7 のコマンドで表示された行）：
 
 ```text
-
+2026-12-07T05:51:03.457000+00:00 2026/12/07/[$LATEST]0e2aca70a85f4686a31d8b829a87020c Using model: us.amazon.nova-lite-v1:0
+2026-12-07T05:51:04.117000+00:00 2026/12/07/[$LATEST]0e2aca70a85f4686a31d8b829a87020c Bedrock response: {"output": {"message": {"content": [{"text": "Amazon S3は、オンラインストレージサービスです。"}], "role": "assistant"}}, "stopReason": "end_turn", "usage": {"inputTokens": 18, "outputTokens": 13, "totalTokens": 31, "cacheReadInputTokenCount": 0, "cacheWriteInputTokenCount": 0}}
+2026-12-07T05:51:04.138000+00:00 2026/12/07/[$LATEST]0e2aca70a85f4686a31d8b829a87020c REPORT RequestId: d0257f60-3cc6-45b8-92e8-a93eadb6420e      Duration: 2462.67 ms    Billed Duration: 2784 ms        Memory Size: 128 MB     Max Memory Used: 90 MB  Init Duration: 320.99 ms
 ```
 
-- 気づき・疑問：
+- 気づき・疑問：ログイン前に同じAPIへ質問すると401になり、ログイン後の質問にはLambdaのログにモデル名と回答が記録された。
 
 ## 宿題
 
 <!-- 基礎・実装・発展1・発展2の順に進め、できたところまで書いて提出します。 -->
 
-- どこまで進んだか：発展1まで完了。発展2では2-1の設定を自分で編集した。以下、AWSでの実行と集計はCodexに引き継いだ。
+- どこまで進んだか：発展2の2-2まで進み、カナリアの測定と切り戻しの判断を完了した。2-1の設定は手元で編集し、以降のAWS操作と測定はCodexに依頼した。
 - やったこと：TerraformでチャットアプリをAWSにデプロイした。ブラウザからログインしてAmazon S3について質問し、回答が返ることを確認した。同じAPIにログイン情報を付けずに質問を送ると、HTTP/2 401が返った。
 
 - 基礎の記録
@@ -119,10 +119,10 @@
 - 2-1 切り戻しにかかった時間：22.1秒。Terraformのplan開始から、保存したplanのapply完了までを計測した。
 - 2-1 Terraform を通さずに切り戻したときの plan と、どちらにそろえたか：CLIで `live` をバージョン2に直接変更した。Terraformは `Plan: 0 to add, 1 to change, 0 to destroy.` と表示し、保存したコードのバージョン1に戻す変更を検出した。切り戻したBlueを正とし、planを適用して `live = 1` を再確認した。
 - 2-2 使った AI と、指示（貼り付け）：Codexを使用。依頼は「あなたの方で実行してanswer.mdに書いてもらえますか」。2-2の試験条件はCodexが教材に沿って設定した。Blueと同じNova Liteで、Greenだけ出力上限を512から16トークンに下げる。エラー0件、起動直後を除く応答時間の中央値がBlueの2倍以内、回答の途中終了（`stopReason = max_tokens`）が0件なら切り替える。Greenが3件未満なら追加測定する。デプロイ前、測定後、最終適用前に本人が判断する。
-- 2-2 ① デプロイの報告と、自分の判断：
-- 2-2 ② カナリアの状況の報告と、自分の判断：
+- 2-2 ① デプロイの報告と、自分の判断：Codexが講義用アカウントと学生ロールの一致を確認した。`Plan: 0 to add, 2 to change, 0 to destroy.` で、変更はLambda関数と `live` の2件、削除・置き換えは0件だった。Blueと同じNova Liteで出力上限だけを変え、10%で試す計画を読んで「承認して10%で試す」と回答した。
+- 2-2 ② カナリアの状況の報告と、自分の判断：同じ質問（S3のバックアップ用途とアクセス管理を一文ずつ説明）を60回送った。最初の30回ではGreenが2回だったため、さらに30回測った。Blue（版1）は55回、エラー0件、実行時間の中央値842.33 ms（初回起動を除いた55回）、途中終了0件。Green（版3）は5回、エラー0件、中央値404.65 ms（同4回）、5件ともログで `stopReason = max_tokens`。回答の一例は「Amazon」で途切れ、アクセス管理の説明に届かなかった。途中終了0件という条件を満たさず、「承認して切り戻し計画を作る」と判断した。
 - 2-2 ③ 切り替えの報告と、自分の判断：
-- 2-2 AI の誤り・ルールに反した動き、自分で行った 2-1 との違い：
+- 2-2 AI の誤り・ルールに反した動き、自分で行った 2-1 との違い：2-1はエイリアスの設定を自分で書き、その後の実行・集計はCodexに代行してもらった。2-2では、エラー0件という集計に加えて、回答本文とログの終了理由を照合した報告を読み、切り戻しを選んだ。
 
 ## 片付け
 
