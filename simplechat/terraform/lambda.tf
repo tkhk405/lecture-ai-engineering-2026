@@ -75,6 +75,7 @@ resource "aws_lambda_function" "chat" {
 
   runtime     = "python3.14"
   handler     = "index.lambda_handler"
+  publish     = true
   timeout     = var.lambda_timeout_seconds
   memory_size = 128
 
