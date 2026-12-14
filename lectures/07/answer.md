@@ -126,9 +126,8 @@
 
 ## 片付け
 
-<!-- 宿題まで書き終え、もう AWS を使わないと決めたときに片付けて、この欄を書いて push します。
-     期限を過ぎても発展を続ける場合は「後で行う」を選んで予定の時期を書き、片付けたらこの欄を書き直して push します。 -->
-
-- 片付けの状況：後で行う（発展2の動作確認と提出が終わった後）。
-- `terraform destroy` の最後の行：
-- state 用のバケットの削除（`delete-state-bucket.sh` の最後の行。バケット名に含まれるアカウント ID は伏せます）：
+- 片付けの状況：完了（2026年12月14日）
+- `terraform destroy` の最後の行：Destroy complete! Resources: 37 destroyed.
+- state 用のバケットの削除：バケット simplechat-tfstate-XXXXXXXXXXXX-us-east-1 を削除しました。
+- 発展1でAWS Secrets Managerに保存したGemini APIキーのシークレットも削除した。
+- 削除後、AWS CLIを使用して、S3、CloudFront、Lambda、API Gateway、Cognito、CloudWatch Logs、IAMロール及びSecrets Managerに、今回の演習で作成した対象リソースが残っていないことを確認した。
