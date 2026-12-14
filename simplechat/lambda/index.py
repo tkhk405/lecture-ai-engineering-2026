@@ -16,6 +16,7 @@ def extract_region_from_arn(arn):
         return match.group(1)
     return "us-east-1"  # デフォルト値
 
+
 # グローバル変数としてクライアントを初期化（初期値）
 bedrock_client = None
 bedrock_region = None
@@ -79,10 +80,13 @@ def invoke_bedrock(**kwargs):
         except ClientError as error:
             if not SHARED_BEDROCK_ROLE_ARN or not cannot_use_own_bedrock(error):
                 raise
-            print("This account cannot use Bedrock yet:", error.response["Error"]["Code"])
-            print("Switching to the shared Bedrock role (temporary, for lecture 7):", SHARED_BEDROCK_ROLE_ARN)
+            print("This account cannot use Bedrock yet:",
+                  error.response["Error"]["Code"])
+            print("Switching to the shared Bedrock role (temporary, for lecture 7):",
+                  SHARED_BEDROCK_ROLE_ARN)
             use_shared_bedrock = True
     return get_shared_bedrock_client().invoke_model(**kwargs)
+
 
 # 1 回のリクエストで受け付ける量の上限（Bedrock の料金が増えすぎないようにする）
 MAX_MESSAGE_CHARS = 4000     # 1 つのメッセージの文字数
@@ -123,7 +127,8 @@ def parse_request(event):
     if not isinstance(message, str) or not message.strip():
         raise BadRequest("message must be a non-empty string")
     if len(message) > MAX_MESSAGE_CHARS:
-        raise BadRequest(f"message must be at most {MAX_MESSAGE_CHARS} characters")
+        raise BadRequest(
+            f"message must be at most {MAX_MESSAGE_CHARS} characters")
 
     conversation_history = body.get('conversationHistory', [])
     if not isinstance(conversation_history, list):
@@ -149,7 +154,8 @@ def lambda_handler(event, context):
         # コンテキストから実行リージョンを取得し、クライアントを初期化
         global bedrock_client, bedrock_region
         if bedrock_client is None:
-            bedrock_region = extract_region_from_arn(context.invoked_function_arn)
+            bedrock_region = extract_region_from_arn(
+                context.invoked_function_arn)
             # 再試行は 1 回まで（共有の Bedrock に切り替えるまでに、長く待たせないため）
             bedrock_client = boto3.client('bedrock-runtime', region_name=bedrock_region,
                                           config=Config(retries={"mode": "standard", "max_attempts": 2}))
@@ -200,7 +206,8 @@ def lambda_handler(event, context):
         }
 
         # ensure_ascii=False：日本語を \uXXXX ではなく、読める文字のままログに書く
-        print("Calling Bedrock invoke_model API with payload:", json.dumps(request_payload, ensure_ascii=False))
+        print("Calling Bedrock invoke_model API with payload:",
+              json.dumps(request_payload, ensure_ascii=False))
 
         # invoke_model APIを呼び出し（自分のアカウントで使えないときは、共有の Bedrock を使う）
         response = invoke_bedrock(
@@ -211,7 +218,8 @@ def lambda_handler(event, context):
 
         # レスポンスを解析
         response_body = json.loads(response['body'].read())
-        print("Bedrock response:", json.dumps(response_body, default=str, ensure_ascii=False))
+        print("Bedrock response:", json.dumps(
+            response_body, default=str, ensure_ascii=False))
 
         # 応答の検証
         if not response_body.get('output') or not response_body['output'].get('message') or not response_body['output']['message'].get('content'):
